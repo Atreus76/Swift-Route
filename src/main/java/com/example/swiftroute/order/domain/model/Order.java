@@ -43,16 +43,16 @@ public class Order {
                                   DeliveryAddress deliveryAddress, Instant createdAt,
                                   Instant updatedAt, Long version, List<OrderLine> orderLines,
                                   BigDecimal shippingFee) {
-    Order order = new Order();
-    order.id = id;
-    order.customerId = customerId;
-    order.status = status;
-    order.deliveryAddress = deliveryAddress;
-    order.createdAt = createdAt;
-    order.updatedAt = updatedAt;
-    order.version = version;
-    order.orderLines = orderLines != null ? new ArrayList<>(orderLines) : new ArrayList<>();
-    order.shippingFee = shippingFee;
+        Order order = new Order();
+        order.id = id;
+        order.customerId = customerId;
+        order.status = status;
+        order.deliveryAddress = deliveryAddress;
+        order.createdAt = createdAt;
+        order.updatedAt = updatedAt;
+        order.version = version;
+        order.orderLines = orderLines != null ? new ArrayList<>(orderLines) : new ArrayList<>();
+        order.shippingFee = shippingFee;
     return order;
 }
 

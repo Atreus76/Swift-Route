@@ -12,7 +12,7 @@ import com.example.swiftroute.order.domain.model.Order;
 @Component
 public class ZoneBasedPricingStrategy implements PricingStrategy{
 
-   private static final BigDecimal VIETNAM_BASE_FEE = BigDecimal.valueOf(3.00);
+    private static final BigDecimal VIETNAM_BASE_FEE = BigDecimal.valueOf(3.00);
     private static final BigDecimal SOUTHEAST_ASIA_BASE_FEE = BigDecimal.valueOf(8.00);
     private static final BigDecimal OTHER_BASE_FEE = BigDecimal.valueOf(15.00);
 
