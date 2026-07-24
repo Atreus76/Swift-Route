@@ -38,7 +38,8 @@ public class OrderConverter {
         persistence.getCreatedAt(),
         persistence.getUpdatedAt(),
         persistence.getVersion(),
-        lines
+        lines,
+        persistence.getShippingFee()
     );
     }
     public OrderPersistence toPersistence(Order order) { 

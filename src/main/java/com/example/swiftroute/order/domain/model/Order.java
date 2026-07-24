@@ -18,12 +18,16 @@ public class Order {
     private Instant updatedAt;
     private Long version;
     private List<OrderLine> orderLines = new ArrayList<>();
+    private BigDecimal shippingFee;
 
     protected Order() {
         // For ORM
     }
 
-    private Order(UUID id, UUID customerId, OrderStatus status, DeliveryAddress deliveryAddress, Instant createdAt, Instant updatedAt, Long version, List<OrderLine> orderLines) {
+    private Order(UUID id, UUID customerId, OrderStatus status, 
+        DeliveryAddress deliveryAddress, 
+        Instant createdAt, Instant updatedAt, Long version, 
+        List<OrderLine> orderLines, BigDecimal shippingFee) {
         this.id = id;
         this.customerId = customerId;
         this.status = status;
@@ -32,11 +36,13 @@ public class Order {
         this.updatedAt = updatedAt;
         this.version = version;
         this.orderLines.addAll(orderLines);
+        this.shippingFee = shippingFee;
     }
 
     public static Order reconstitute(UUID id, UUID customerId, OrderStatus status,
                                   DeliveryAddress deliveryAddress, Instant createdAt,
-                                  Instant updatedAt, Long version, List<OrderLine> orderLines) {
+                                  Instant updatedAt, Long version, List<OrderLine> orderLines,
+                                  BigDecimal shippingFee) {
     Order order = new Order();
     order.id = id;
     order.customerId = customerId;
@@ -46,6 +52,7 @@ public class Order {
     order.updatedAt = updatedAt;
     order.version = version;
     order.orderLines = orderLines != null ? new ArrayList<>(orderLines) : new ArrayList<>();
+    order.shippingFee = shippingFee;
     return order;
 }
 
@@ -57,7 +64,7 @@ public class Order {
             throw new IllegalArgumentException("Delivery address cannot be null");
         }
         
-        return new Order(UUID.randomUUID(), customerId, OrderStatus.PENDING, deliveryAddress, Instant.now(), Instant.now(), 0L, new ArrayList<>());
+        return new Order(UUID.randomUUID(), customerId, OrderStatus.PENDING, deliveryAddress, Instant.now(), Instant.now(), 0L, new ArrayList<>(), BigDecimal.valueOf(0.00));
     }
 
     public void confirm(){
@@ -107,6 +114,16 @@ public class Order {
         this.updatedAt = Instant.now();
         // this.version++;
     }
+
+    public void applyShippingFee(BigDecimal fee) {
+    if (status != OrderStatus.CONFIRMED) {
+        throw new IllegalStateException("Shipping fee can only be applied to confirmed orders");
+    }
+    if (fee == null || fee.compareTo(BigDecimal.ZERO) < 0) {
+        throw new IllegalArgumentException("Shipping fee cannot be negative");
+    }
+    this.shippingFee = fee;
+}
     
     public List<OrderLine> getLines() {
         return Collections.unmodifiableList(orderLines);
@@ -150,6 +167,14 @@ public class Order {
 
     public Long getVersion() {
         return version;
+    }
+
+    public BigDecimal getShippingFee() {
+        return shippingFee;
+    }
+
+    public void setShippingFee(BigDecimal shippingFee) {
+        this.shippingFee = shippingFee;
     }
 
     public List<OrderLine> getOrderLines() {

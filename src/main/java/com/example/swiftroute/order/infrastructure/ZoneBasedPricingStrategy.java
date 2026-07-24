@@ -1,11 +1,15 @@
 package com.example.swiftroute.order.infrastructure;
-
+import lombok.extern.slf4j.Slf4j;
 import java.math.BigDecimal;
 import java.util.Set;
+
+import org.springframework.stereotype.Component;
 
 import com.example.swiftroute.order.application.port.PricingStrategy;
 import com.example.swiftroute.order.domain.model.Order;
 
+@Slf4j
+@Component
 public class ZoneBasedPricingStrategy implements PricingStrategy{
 
    private static final BigDecimal VIETNAM_BASE_FEE = BigDecimal.valueOf(3.00);
@@ -28,8 +32,11 @@ public class ZoneBasedPricingStrategy implements PricingStrategy{
         String destinationCountry = order.getDeliveryAddress().getCountry();
 
         BigDecimal baseFee = getBaseFee(destinationCountry);
+        BigDecimal totalFee = baseFee.add(totalWeight.multiply(RATE_PER_KG));
+        log.info("Pricing strategy: {}, total weight: {}, fee: {}", 
+             strategyName(), totalWeight, totalFee);
 
-        return baseFee.add(totalWeight.multiply(RATE_PER_KG));
+        return totalFee;
     }
 
     private BigDecimal getBaseFee(String destinationCountry) {

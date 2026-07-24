@@ -1,5 +1,6 @@
 package com.example.swiftroute.order.infrastructure.persistence;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +17,7 @@ public class OrderPersistence {
     private Instant updatedAt;
     private Long version;
     private List<OrderLinePersistence> orderLines = new ArrayList<>();
+    private BigDecimal shippingFee;
 
     public OrderPersistence() {
         // For ORM
@@ -83,6 +85,14 @@ public class OrderPersistence {
 
     public void setOrderLines(List<OrderLinePersistence> orderLines) {
         this.orderLines = orderLines;
+    }
+
+    public BigDecimal getShippingFee() {
+        return shippingFee;
+    }
+
+    public void setShippingFee(BigDecimal shippingFee) {
+        this.shippingFee = shippingFee;
     }
 
     

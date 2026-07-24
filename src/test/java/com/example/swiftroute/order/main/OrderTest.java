@@ -65,7 +65,7 @@ public class OrderTest {
 
         Order order = Order.reconstitute(dummyCustomerId, dummyCustomerId, 
             invalidOrderStatus, dummyAddress, null, null, 
-            null, null);
+            null, null, null);
             
         IllegalStateException exception = assertThrows(
             IllegalStateException.class,
@@ -91,7 +91,7 @@ public class OrderTest {
 
         Order order = Order.reconstitute(dummyCustomerId, dummyCustomerId, 
             invalidOrderStatus, dummyAddress, null, null, 
-            null, null);
+            null, null, null);
             
         IllegalStateException exception = assertThrows(
             IllegalStateException.class,
@@ -115,7 +115,7 @@ public class OrderTest {
 
         Order order = Order.reconstitute(dummyCustomerId, dummyCustomerId, 
             invalidOrderStatus, dummyAddress, null, null, 
-            null, null);
+            null, null, null);
             
         IllegalStateException exception = assertThrows(
             IllegalStateException.class,

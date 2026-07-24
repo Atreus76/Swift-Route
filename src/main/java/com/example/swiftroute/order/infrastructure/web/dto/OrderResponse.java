@@ -1,5 +1,6 @@
 package com.example.swiftroute.order.infrastructure.web.dto;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -21,6 +22,7 @@ public class OrderResponse {
     private Instant updatedAt;
     private Long version;
     private List<OrderLine> orderLines;
+    private BigDecimal shippingFee;
 
     public static OrderResponse from(Order order){
         OrderResponse response = new OrderResponse();
@@ -32,6 +34,7 @@ public class OrderResponse {
         response.setUpdatedAt(order.getUpdatedAt());
         response.setVersion(order.getVersion());
         response.setOrderLines(order.getOrderLines());
+        response.setShippingFee(order.getShippingFee());
         return response;
     }
 }

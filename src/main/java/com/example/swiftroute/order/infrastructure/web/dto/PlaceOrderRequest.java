@@ -8,8 +8,8 @@ import lombok.Data;
 
 @Data
 public class PlaceOrderRequest {
-    @NotNull(message = "Customer ID is required")
-    private UUID customerId;
+    // @NotNull(message = "Customer ID is required")
+    // private UUID customerId;
 
     @NotNull(message = "Street is required")
     private String street;

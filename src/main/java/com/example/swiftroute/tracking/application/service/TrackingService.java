@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
+import com.example.swiftroute.order.domain.model.OrderConfirmedEvent;
 import com.example.swiftroute.order.domain.model.OrderDeliveredEvent;
 import com.example.swiftroute.order.domain.model.OrderDispatchedEvent;
 import com.example.swiftroute.tracking.application.port.TrackingRepository;
@@ -31,6 +32,13 @@ public class TrackingService {
     public void on(OrderDeliveredEvent event){
         TrackingEvent trackingEvent = TrackingEvent.create(TrackingEventType.DELIVERED, "Order delivered", event.orderId(), event.routeId());
         System.out.println(">>> TrackingService received OrderDeliveredEvent for order: " + event.orderId());
+        trackingRepository.save(trackingEvent);
+    }
+
+    @EventListener
+    public void on(OrderConfirmedEvent event){
+        TrackingEvent trackingEvent = TrackingEvent.create(TrackingEventType.ORDER_CREATED, "Order Confirmed", event.orderId(), null);
+        System.out.println(">>> TrackingService received OrderConfirmedEvent for order: " + event.orderId());
         trackingRepository.save(trackingEvent);
     }
 

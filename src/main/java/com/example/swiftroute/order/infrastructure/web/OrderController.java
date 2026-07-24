@@ -41,7 +41,7 @@ public class OrderController {
                 request.getPostalCode(),
                 request.getCountry());
 
-        Order order = orderService.placeOrder(request.getCustomerId(), deliveryAddress);
+        Order order = orderService.placeOrder(UUID.randomUUID() ,deliveryAddress);
         return ResponseEntity.status(HttpStatus.CREATED).body(OrderResponse.from(order));
     }
 

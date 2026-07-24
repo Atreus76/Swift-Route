@@ -1,5 +1,6 @@
 package com.example.swiftroute.order.application.service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.swiftroute.dispatch.domain.model.RouteDispatchedEvent;
 import com.example.swiftroute.dispatch.domain.model.RouteStopCompletedEvent;
 import com.example.swiftroute.order.application.port.OrderRepository;
+import com.example.swiftroute.order.application.port.PricingStrategy;
 import com.example.swiftroute.order.domain.model.Order;
 import com.example.swiftroute.order.domain.model.OrderCancelledEvent;
 import com.example.swiftroute.order.domain.model.OrderConfirmedEvent;
@@ -29,6 +31,8 @@ public class OrderApplicationService {
     private final OrderRepository orderRepository;
     @Autowired
     private ApplicationEventPublisher eventPublisher;
+    @Autowired
+    private PricingStrategy pricingStrategy;
 
     public OrderApplicationService(OrderRepository orderRepository) {
         this.orderRepository = orderRepository;
@@ -56,6 +60,8 @@ public class OrderApplicationService {
         Order order = orderRepository.findById(orderId).orElseThrow(
             () -> EntityNotFoundException.of("Order", orderId));
         order.confirm();
+        BigDecimal fee = pricingStrategy.calculate(order);
+        order.applyShippingFee(fee);
         orderRepository.save(order);
         eventPublisher.publishEvent(new OrderConfirmedEvent(orderId, Instant.now()));
         System.out.println(">>> OrderConfirmedEvent fired for order: " + orderId);
