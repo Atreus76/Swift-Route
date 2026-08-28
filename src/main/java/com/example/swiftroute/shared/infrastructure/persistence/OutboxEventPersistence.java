@@ -3,7 +3,6 @@ package com.example.swiftroute.shared.infrastructure.persistence;
 import java.time.Instant;
 import java.util.UUID;
 
-import com.example.swiftroute.shared.domain.OutboxStatus;
 
 public class OutboxEventPersistence {
     private UUID id;
@@ -13,6 +12,7 @@ public class OutboxEventPersistence {
     private String payload;
     private String status;
     private Instant createdAt;
+    private Instant processingAt;
     private Instant processedAt;
 
     public OutboxEventPersistence(){
@@ -73,6 +73,14 @@ public class OutboxEventPersistence {
 
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public Instant getProcessingAt() {
+        return processingAt;
+    }
+
+    public void setProcessingAt(Instant processingAt) {
+        this.processingAt = processingAt;
     }
 
     public Instant getProcessedAt() {

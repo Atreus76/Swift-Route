@@ -16,7 +16,8 @@ public class OutboxEventConverter {
             persistence.getEventType(), 
             persistence.getPayload(), 
             OutboxStatus.valueOf(persistence.getStatus()),
-            persistence.getCreatedAt(), 
+            persistence.getCreatedAt(),
+            persistence.getProcessingAt(),
             persistence.getProcessedAt());
     }
 

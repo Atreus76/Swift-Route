@@ -1,5 +1,6 @@
 package com.example.swiftroute.shared.infrastructure.persistence;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -32,5 +33,30 @@ public class OutboxRepositoryAdapter implements OutboxRepository{
     public Optional<OutboxEvent> findById(UUID id) {
         return outboxMapper.findById(id)
             .map(outboxEventConverter::toDomain);
+    }
+
+    @Override
+    public void resetStuck() {
+        outboxMapper.resetStuckEvent();
+        throw new UnsupportedOperationException("Unimplemented method 'resetStuck'");
+    }
+
+    @Override
+    public List<OutboxEvent> findPending(int batchSize) {
+        return outboxMapper.findPending(batchSize)
+                .stream()
+                .map(outboxEventConverter::toDomain)
+                .toList();
+//        throw new UnsupportedOperationException("Unimplemented method 'findPending'");
+    }
+
+    @Override
+    public void markProcessing(UUID id) {
+        outboxMapper.markProcessing(id);
+    }
+
+    @Override
+    public void markProcessed(UUID id) {
+        outboxMapper.markProcessed(id);
     }
 }

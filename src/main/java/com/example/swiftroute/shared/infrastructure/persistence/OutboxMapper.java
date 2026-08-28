@@ -1,5 +1,6 @@
 package com.example.swiftroute.shared.infrastructure.persistence;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,4 +13,8 @@ public interface OutboxMapper {
     int update(OutboxEventPersistence event);
     Optional<OutboxEventPersistence> findById(@Param("id") UUID id);
     boolean existById(@Param("id") UUID id);
+    void resetStuckEvent();
+    List<OutboxEventPersistence> findPending(@Param("batchSize") int batchSize);
+    void markProcessing(@Param("id") UUID id);
+    void markProcessed(@Param("id") UUID id);
 }
