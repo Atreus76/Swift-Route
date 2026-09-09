@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import com.example.swiftroute.order.domain.model.OrderStatus;
+import com.example.swiftroute.shared.infrastructure.persistence.OutboxMapper;
 
 public class OutboxEvent {
     private UUID id;
@@ -35,11 +36,12 @@ public class OutboxEvent {
 
     public static OutboxEvent createOutboxEvent(UUID id, String aggregateType, UUID aggregateId,
                         String eventType, String payload, OutboxStatus status,
-                        Instant createdAt, Instant processingAt, Instant processedAt){
+                        Instant createdAt, Instant processingAt, Instant processedAt) {
         OutboxEvent event = new OutboxEvent();
         event.id = id;
         event.aggregateType = aggregateType;
         event.aggregateId = aggregateId;
+        event.eventType = eventType;
         event.payload = payload;
         event.status = status;
         event.createdAt = createdAt;

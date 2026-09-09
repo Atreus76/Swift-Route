@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import com.example.swiftroute.shared.application.port.OutboxRepository;
+import com.example.swiftroute.shared.infrastructure.persistence.OutboxEventFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,14 +29,19 @@ public class DispatchApplicationService {
     private final RouteRepository routeRepository;
     private final DriverRepository driverRepository;
     private final VehicleRepository vehicleRepository;
+    private final OutboxEventFactory outboxEventFactory;
+    private final OutboxRepository outboxRepository;
     private ApplicationEventPublisher eventPublisher;
 
     public DispatchApplicationService(RouteRepository routeRepository, DriverRepository driverRepository,
-            VehicleRepository vehicleRepository, ApplicationEventPublisher eventPublisher) {
+            VehicleRepository vehicleRepository, ApplicationEventPublisher eventPublisher, OutboxEventFactory outboxEventFactory,
+            OutboxRepository outboxRepository) {
         this.routeRepository = routeRepository;
         this.driverRepository = driverRepository;
         this.vehicleRepository = vehicleRepository;
         this.eventPublisher = eventPublisher;
+        this.outboxEventFactory = outboxEventFactory;
+        this.outboxRepository =  outboxRepository;
     }
 
     @Transactional
@@ -90,7 +97,11 @@ public class DispatchApplicationService {
         List<UUID> orderIds = route.getStops().stream()
                 .map(RouteStop::getOrderId)
                 .collect(Collectors.toList());
-        eventPublisher.publishEvent(new RouteDispatchedEvent(routeId, orderIds, Instant.now()));
+//        eventPublisher.publishEvent(new RouteDispatchedEvent(routeId, orderIds, Instant.now()));
+        RouteDispatchedEvent event = new RouteDispatchedEvent(routeId, orderIds, Instant.now());
+        outboxRepository.save(outboxEventFactory.createOutboxEvent("RouteDispatchedEvent", routeId, event, event.occurredAt()));
+
+
     }
 
     @Transactional
@@ -141,7 +152,9 @@ public class DispatchApplicationService {
                 .orElseThrow(() -> EntityNotFoundException.of("RouteStop", stopId));
         route.completeStop(stopId);
         routeRepository.save(route);
-        eventPublisher.publishEvent(new RouteStopCompletedEvent(routeId, stop.getOrderId(), Instant.now()));
+//        eventPublisher.publishEvent(new RouteStopCompletedEvent(routeId, stop.getOrderId(), Instant.now()));
+        RouteStopCompletedEvent event = new RouteStopCompletedEvent(routeId, stopId, Instant.now());
+        outboxRepository.save(outboxEventFactory.createOutboxEvent("RouteStopCompletedEvent", routeId, event, event.occurredAt()));
         System.out.println(">>> RouteStopCompletedEvent fired for order: " + stop.getOrderId());
     }
 

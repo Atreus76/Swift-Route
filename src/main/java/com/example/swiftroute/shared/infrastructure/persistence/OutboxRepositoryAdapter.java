@@ -38,7 +38,6 @@ public class OutboxRepositoryAdapter implements OutboxRepository{
     @Override
     public void resetStuck() {
         outboxMapper.resetStuckEvent();
-        throw new UnsupportedOperationException("Unimplemented method 'resetStuck'");
     }
 
     @Override

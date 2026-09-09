@@ -4,6 +4,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.example.swiftroute.shared.application.port.OutboxRepository;
+import com.example.swiftroute.shared.domain.OutboxEvent;
+import com.example.swiftroute.shared.infrastructure.persistence.OutboxEventFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
@@ -29,20 +32,28 @@ import com.example.swiftroute.shared.domain.PageRequest;
 @Service
 public class OrderApplicationService {
     private final OrderRepository orderRepository;
+    private final OutboxEventFactory outboxEventFactory;
+    private final OutboxRepository outboxRepository;
     @Autowired
     private ApplicationEventPublisher eventPublisher;
     @Autowired
     private PricingStrategy pricingStrategy;
 
-    public OrderApplicationService(OrderRepository orderRepository) {
+    public OrderApplicationService(OrderRepository orderRepository, OutboxRepository outboxRepository,OutboxEventFactory outboxEventFactory)
+    {
         this.orderRepository = orderRepository;
+        this.outboxRepository = outboxRepository;
+        this.outboxEventFactory = outboxEventFactory;
     }
 
     @Transactional
     public Order placeOrder(UUID customerId, DeliveryAddress deliveryAddress) {
         Order order = Order.place(customerId, deliveryAddress);
+//        orderRepository.save(order);
+//        eventPublisher.publishEvent(new OrderPlacedEvent(order.getId(), customerId, Instant.now()));
+        OrderPlacedEvent event = new OrderPlacedEvent(order.getId(), customerId, Instant.now());
         orderRepository.save(order);
-        eventPublisher.publishEvent(new OrderPlacedEvent(order.getId(), customerId, Instant.now()));
+        outboxRepository.save(outboxEventFactory.createOutboxEvent("OrderPlacedEvent", order.getId(), event, event.occurredAt()));
         System.out.println(">>> OrderPlacedEvent fired for order: " + order.getId());
         return order;
     }
@@ -62,8 +73,10 @@ public class OrderApplicationService {
         order.confirm();
         BigDecimal fee = pricingStrategy.calculate(order);
         order.applyShippingFee(fee);
+        OrderConfirmedEvent event = new OrderConfirmedEvent(order.getId(), Instant.now());
         orderRepository.save(order);
-        eventPublisher.publishEvent(new OrderConfirmedEvent(orderId, Instant.now()));
+        outboxRepository.save(outboxEventFactory.createOutboxEvent("OrderConfirmedEvent", order.getId(), event, event.occurredAt()));
+//        eventPublisher.publishEvent(new OrderConfirmedEvent(orderId, Instant.now()));
         System.out.println(">>> OrderConfirmedEvent fired for order: " + orderId);
     }
 
@@ -72,8 +85,10 @@ public class OrderApplicationService {
         Order order = orderRepository.findById(orderId).orElseThrow(
             () -> EntityNotFoundException.of("Order", orderId));
         order.cancel();
+        OrderCancelledEvent event = new OrderCancelledEvent(order.getId(), "Unexpected Problem", Instant.now());
         orderRepository.save(order);
-        eventPublisher.publishEvent(new OrderCancelledEvent(orderId, null, Instant.now()));
+//        eventPublisher.publishEvent(new OrderCancelledEvent(orderId, null, Instant.now()));
+        outboxRepository.save(outboxEventFactory.createOutboxEvent("OrderCancel", order.getId(), event, event.occurredAt()));
         System.out.println(">>> OrderCancelledEvent fired for order: " + orderId);
     }
 
@@ -93,7 +108,9 @@ public class OrderApplicationService {
             () -> EntityNotFoundException.of("Order", orderId));
         order.markDispatched();
         orderRepository.save(order);
-        eventPublisher.publishEvent(new OrderDispatchedEvent(orderId, routeId, Instant.now()));
+        OrderDispatchedEvent event = new OrderDispatchedEvent(order.getId(), routeId, Instant.now());
+//        eventPublisher.publishEvent(new OrderDispatchedEvent(orderId, routeId, Instant.now()));
+        outboxRepository.save(outboxEventFactory.createOutboxEvent("OrderCanceledEvent", order.getId(), event, event.occurredAt()));
         System.out.println(">>> OrderDispatchedEvent fired for order: " + orderId);
     }
 
@@ -103,7 +120,9 @@ public class OrderApplicationService {
             () -> EntityNotFoundException.of("Order", orderId));
         order.markDelivered();
         orderRepository.save(order);
-        eventPublisher.publishEvent(new OrderDeliveredEvent(orderId, routeId, Instant.now()));
+        OrderDeliveredEvent event = new OrderDeliveredEvent(order.getId(), routeId, Instant.now());
+//        eventPublisher.publishEvent(new OrderDeliveredEvent(orderId, routeId, Instant.now()));
+        outboxRepository.save(outboxEventFactory.createOutboxEvent("OrderDispatchedEvent", order.getId(), event, event.occurredAt()));
         System.out.println(">>> OrderDeliveredEvent fired for order: " + orderId);
     }
 

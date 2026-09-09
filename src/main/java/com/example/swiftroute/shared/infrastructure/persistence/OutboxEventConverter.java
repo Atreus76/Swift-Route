@@ -34,6 +34,7 @@ public class OutboxEventConverter {
         persistence.setPayload(event.getPayload());
         persistence.setStatus(event.getStatus().name());
         persistence.setCreatedAt(event.getCreatedAt());
+        persistence.setProcessingAt(event.getProcessingAt());
         persistence.setProcessedAt(event.getProcessedAt());
 
         return persistence;
