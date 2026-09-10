@@ -13,8 +13,8 @@ public interface OutboxMapper {
     int update(OutboxEventPersistence event);
     Optional<OutboxEventPersistence> findById(@Param("id") UUID id);
     boolean existById(@Param("id") UUID id);
-    void resetStuckEvent();
+    void resetStuckEvent(int stuckThresholdMinutes);
     List<OutboxEventPersistence> findPending(@Param("batchSize") int batchSize);
-    void markProcessing(@Param("id") UUID id);
-    void markProcessed(@Param("id") UUID id);
+    int markProcessing(@Param("id") UUID id);
+    int markProcessed(@Param("id") UUID id);
 }

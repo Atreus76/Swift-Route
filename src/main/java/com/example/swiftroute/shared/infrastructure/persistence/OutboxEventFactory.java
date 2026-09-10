@@ -21,17 +21,20 @@ public class OutboxEventFactory {
             UUID aggregateId,
             Object event,
             Instant occurredAt) {
+        String payload = objectMapper.writeValueAsString(event);
 
         return OutboxEvent.createOutboxEvent(
                 UUID.randomUUID(),
                 aggregateType,
                 aggregateId,
-                event.getClass().getSimpleName(),
-                objectMapper.writeValueAsString(event),
+                event.getClass().getName(),
+                payload,
                 OutboxStatus.PENDING,
                 occurredAt,
                 null,
                 null
         );
+
+
     }
 }

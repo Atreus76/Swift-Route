@@ -53,7 +53,7 @@ public class OrderApplicationService {
 //        eventPublisher.publishEvent(new OrderPlacedEvent(order.getId(), customerId, Instant.now()));
         OrderPlacedEvent event = new OrderPlacedEvent(order.getId(), customerId, Instant.now());
         orderRepository.save(order);
-        outboxRepository.save(outboxEventFactory.createOutboxEvent("OrderPlacedEvent", order.getId(), event, event.occurredAt()));
+        outboxRepository.save(outboxEventFactory.createOutboxEvent("Order", order.getId(), event, event.occurredAt()));
         System.out.println(">>> OrderPlacedEvent fired for order: " + order.getId());
         return order;
     }
@@ -75,7 +75,7 @@ public class OrderApplicationService {
         order.applyShippingFee(fee);
         OrderConfirmedEvent event = new OrderConfirmedEvent(order.getId(), Instant.now());
         orderRepository.save(order);
-        outboxRepository.save(outboxEventFactory.createOutboxEvent("OrderConfirmedEvent", order.getId(), event, event.occurredAt()));
+        outboxRepository.save(outboxEventFactory.createOutboxEvent("Order", order.getId(), event, event.occurredAt()));
 //        eventPublisher.publishEvent(new OrderConfirmedEvent(orderId, Instant.now()));
         System.out.println(">>> OrderConfirmedEvent fired for order: " + orderId);
     }
@@ -88,7 +88,7 @@ public class OrderApplicationService {
         OrderCancelledEvent event = new OrderCancelledEvent(order.getId(), "Unexpected Problem", Instant.now());
         orderRepository.save(order);
 //        eventPublisher.publishEvent(new OrderCancelledEvent(orderId, null, Instant.now()));
-        outboxRepository.save(outboxEventFactory.createOutboxEvent("OrderCancel", order.getId(), event, event.occurredAt()));
+        outboxRepository.save(outboxEventFactory.createOutboxEvent("Order", order.getId(), event, event.occurredAt()));
         System.out.println(">>> OrderCancelledEvent fired for order: " + orderId);
     }
 
@@ -110,7 +110,7 @@ public class OrderApplicationService {
         orderRepository.save(order);
         OrderDispatchedEvent event = new OrderDispatchedEvent(order.getId(), routeId, Instant.now());
 //        eventPublisher.publishEvent(new OrderDispatchedEvent(orderId, routeId, Instant.now()));
-        outboxRepository.save(outboxEventFactory.createOutboxEvent("OrderCanceledEvent", order.getId(), event, event.occurredAt()));
+        outboxRepository.save(outboxEventFactory.createOutboxEvent("Order", order.getId(), event, event.occurredAt()));
         System.out.println(">>> OrderDispatchedEvent fired for order: " + orderId);
     }
 
@@ -122,7 +122,7 @@ public class OrderApplicationService {
         orderRepository.save(order);
         OrderDeliveredEvent event = new OrderDeliveredEvent(order.getId(), routeId, Instant.now());
 //        eventPublisher.publishEvent(new OrderDeliveredEvent(orderId, routeId, Instant.now()));
-        outboxRepository.save(outboxEventFactory.createOutboxEvent("OrderDispatchedEvent", order.getId(), event, event.occurredAt()));
+        outboxRepository.save(outboxEventFactory.createOutboxEvent("Order", order.getId(), event, event.occurredAt()));
         System.out.println(">>> OrderDeliveredEvent fired for order: " + orderId);
     }
 

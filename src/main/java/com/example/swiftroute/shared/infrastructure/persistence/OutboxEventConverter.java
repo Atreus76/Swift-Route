@@ -2,7 +2,9 @@ package com.example.swiftroute.shared.infrastructure.persistence;
 
 import com.example.swiftroute.shared.domain.OutboxEvent;
 import com.example.swiftroute.shared.domain.OutboxStatus;
+import org.springframework.stereotype.Component;
 
+@Component
 public class OutboxEventConverter {
     public OutboxEvent toDomain(OutboxEventPersistence persistence){
         if(persistence == null){

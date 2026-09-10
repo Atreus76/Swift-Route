@@ -10,6 +10,7 @@ import com.example.swiftroute.order.domain.model.OrderDispatchedEvent;
 import com.example.swiftroute.order.domain.model.OrderPlacedEvent;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -27,7 +28,6 @@ public class OutboxPoller {
     private ApplicationEventPublisher eventPublisher;
     private final OutboxRepository outboxRepository;
     private final ObjectMapper objectMapper;
-
     public OutboxPoller( ApplicationEventPublisher eventPublisher,
             OutboxRepository outboxRepository, ObjectMapper objectMapper){
         this.eventPublisher = eventPublisher;
@@ -44,8 +44,13 @@ public class OutboxPoller {
         for (OutboxEvent event: events){
             try {
                 outboxRepository.markProcessing(event.getId());
+                Class<?> eventClass = Class.forName(event.getEventType());
 
-                Object domainEvent = deserializeEvent(event);
+                Object domainEvent =
+                        objectMapper.readValue(
+                                event.getPayload(),
+                                eventClass
+                        );
 
                 eventPublisher.publishEvent(domainEvent);
 

@@ -99,7 +99,7 @@ public class DispatchApplicationService {
                 .collect(Collectors.toList());
 //        eventPublisher.publishEvent(new RouteDispatchedEvent(routeId, orderIds, Instant.now()));
         RouteDispatchedEvent event = new RouteDispatchedEvent(routeId, orderIds, Instant.now());
-        outboxRepository.save(outboxEventFactory.createOutboxEvent("RouteDispatchedEvent", routeId, event, event.occurredAt()));
+        outboxRepository.save(outboxEventFactory.createOutboxEvent("Route", routeId, event, event.occurredAt()));
 
 
     }
@@ -154,7 +154,7 @@ public class DispatchApplicationService {
         routeRepository.save(route);
 //        eventPublisher.publishEvent(new RouteStopCompletedEvent(routeId, stop.getOrderId(), Instant.now()));
         RouteStopCompletedEvent event = new RouteStopCompletedEvent(routeId, stopId, Instant.now());
-        outboxRepository.save(outboxEventFactory.createOutboxEvent("RouteStopCompletedEvent", routeId, event, event.occurredAt()));
+        outboxRepository.save(outboxEventFactory.createOutboxEvent("RouteStop", routeId, event, event.occurredAt()));
         System.out.println(">>> RouteStopCompletedEvent fired for order: " + stop.getOrderId());
     }
 
