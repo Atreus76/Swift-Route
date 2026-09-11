@@ -38,14 +38,20 @@ public class OutboxPoller {
     @Scheduled(fixedDelay = 5000)
     public void poll(){
         outboxRepository.resetStuck();
-        int batchSize = 4;
+        int batchSize = 1;
         List<OutboxEvent> events = outboxRepository.findPending(batchSize);
-
+        log.info("Found {} pending events", events.size());
         for (OutboxEvent event: events){
             try {
+                log.info(
+                        "Processing outbox event id={}, type={}, status={}",
+                        event.getId(),
+                        event.getEventType(),
+                        event.getStatus()
+                );
                 outboxRepository.markProcessing(event.getId());
                 Class<?> eventClass = Class.forName(event.getEventType());
-
+                log.info("Event class name: {}", OrderConfirmedEvent.class.getName());
                 Object domainEvent =
                         objectMapper.readValue(
                                 event.getPayload(),

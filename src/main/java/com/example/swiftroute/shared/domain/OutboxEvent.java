@@ -57,6 +57,7 @@ public class OutboxEvent {
         event.id = id;
         event.aggregateType = aggregateType;
         event.aggregateId = aggregateId;
+        event.eventType = eventType;
         event.payload = payload;
         event.status = status;
         event.createdAt = createdAt;

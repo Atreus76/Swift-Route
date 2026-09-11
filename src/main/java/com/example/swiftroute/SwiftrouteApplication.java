@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Bean;
 import com.example.swiftroute.order.application.service.OrderApplicationService;
 import com.example.swiftroute.order.domain.model.Order;
 import com.example.swiftroute.order.domain.valueObject.DeliveryAddress;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 
 @MapperScan({
@@ -21,6 +22,7 @@ import com.example.swiftroute.order.domain.valueObject.DeliveryAddress;
 		"com.example.swiftroute.shared.infrastructure.persistence"
 })
 @SpringBootApplication
+@EnableScheduling
 public class SwiftrouteApplication {
 
 	public static void main(String[] args) {
