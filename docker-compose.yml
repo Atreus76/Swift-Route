@@ -1,0 +1,44 @@
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: swiftroute-postgres
+    environment:
+      POSTGRES_DB: swiftroute
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d swiftroute"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: swiftroute-app
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_APPLICATION_NAME: ${SPRING_APPLICATION_NAME}
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
+
+      SPRING_FLYWAY_ENABLED: ${SPRING_FLYWAY_ENABLED}
+      SPRING_FLYWAY_LOCATIONS: ${SPRING_FLYWAY_LOCATIONS}
+
+      MYBATIS_MAPPER_LOCATIONS: ${MYBATIS_MAPPER_LOCATIONS}
+      MYBATIS_TYPE_ALIASES_PACKAGE: ${MYBATIS_TYPE_ALIASES_PACKAGE}
+      MYBATIS_CONFIGURATION_MAP_UNDERSCORE_TO_CAMEL_CASE: ${MYBATIS_CONFIGURATION_MAP_UNDERSCORE_TO_CAMEL_CASE}
+      MYBATIS_CONFIGURATION_DEFAULT_ENUM_TYPE_HANDLER: ${MYBATIS_CONFIGURATION_DEFAULT_ENUM_TYPE_HANDLER}
+      MYBATIS_TYPE_HANDLERS_PACKAGE: ${MYBATIS_TYPE_HANDLERS_PACKAGE}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
