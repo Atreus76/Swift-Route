@@ -89,4 +89,15 @@
     DELETE FROM order_lines WHERE order_id = #{orderId, jdbcType=OTHER}
     </delete>
 
+    <select id="getTotalWeight" resultType="BigDecimal">
+    SELECT SUM(weight_kg) FROM order_lines WHERE order_id = #{id, jdbcType=OTHER}
+    </select>
+
+    <select id="getTotalVolume" resultType="BigDecimal">
+    SELECT SUM(volume_m3) FROM order_lines WHERE order_id = #{id, jdbcType=OTHER}
+    </select>
+
+    <select id="getOrderStatus" resultType="String">
+    SELECT status FROM orders WHERE id = #{id, jdbcType=OTHER}
+    </select>
 </mapper>

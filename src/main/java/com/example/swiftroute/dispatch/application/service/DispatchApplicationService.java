@@ -7,8 +7,12 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import com.example.swiftroute.dispatch.infrastructure.persistence.OrderAdapter;
 import com.example.swiftroute.shared.application.port.OutboxRepository;
+import com.example.swiftroute.shared.exception.CapacityExceededException;
 import com.example.swiftroute.shared.infrastructure.persistence.OutboxEventFactory;
+import jakarta.validation.ValidationException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,23 +29,28 @@ import com.example.swiftroute.dispatch.domain.model.Vehicle;
 import com.example.swiftroute.shared.EntityNotFoundException;
 
 @Service
+@Slf4j
 public class DispatchApplicationService {
     private final RouteRepository routeRepository;
     private final DriverRepository driverRepository;
     private final VehicleRepository vehicleRepository;
     private final OutboxEventFactory outboxEventFactory;
     private final OutboxRepository outboxRepository;
+    private final OrderAdapter orderAdapter;
+    private final CapacityConstraintChecker capacityConstraintChecker;
     private ApplicationEventPublisher eventPublisher;
 
     public DispatchApplicationService(RouteRepository routeRepository, DriverRepository driverRepository,
             VehicleRepository vehicleRepository, ApplicationEventPublisher eventPublisher, OutboxEventFactory outboxEventFactory,
-            OutboxRepository outboxRepository) {
+            OutboxRepository outboxRepository, OrderAdapter orderAdapter, CapacityConstraintChecker capacityConstraintChecker) {
         this.routeRepository = routeRepository;
         this.driverRepository = driverRepository;
         this.vehicleRepository = vehicleRepository;
         this.eventPublisher = eventPublisher;
         this.outboxEventFactory = outboxEventFactory;
         this.outboxRepository =  outboxRepository;
+        this.orderAdapter = orderAdapter;
+        this.capacityConstraintChecker = capacityConstraintChecker;
     }
 
     @Transactional
@@ -77,6 +86,11 @@ public class DispatchApplicationService {
                 () -> EntityNotFoundException.of("Route", routeId));
         RouteStop stop = RouteStop.of(routeId, orderId, stopSequence, Instant.now());
         System.out.println("Created routeStop: " + stop.getId());
+        String status = orderAdapter.getOrderStatus(orderId);
+        if (!"CONFIRMED".equals(status)) {
+            throw new ValidationException(
+                    "Only confirmed orders can be added to a route");
+        }
         route.addStop(stop);
 
         routeRepository.save(route);
@@ -88,19 +102,43 @@ public class DispatchApplicationService {
                 () -> EntityNotFoundException.of("Route", routeId));
         Vehicle vehicle = vehicleRepository.findById(route.getVehicleId()).orElseThrow(
                 () -> EntityNotFoundException.of("Vehicle", route.getVehicleId()));
+        BigDecimal totalWeight = BigDecimal.ZERO;
+        BigDecimal totalVolume = BigDecimal.ZERO;
 
-        route.dispatch();
-        vehicle.markInUse();
-        
-        routeRepository.save(route);
-        vehicleRepository.save(vehicle);
-        List<UUID> orderIds = route.getStops().stream()
-                .map(RouteStop::getOrderId)
-                .collect(Collectors.toList());
+        for (RouteStop stop : route.getStops()) {
+            BigDecimal weight = orderAdapter.getTotalWeight(stop.getOrderId());
+            BigDecimal volume = orderAdapter.getTotalVolume(stop.getOrderId());
+            totalWeight = totalWeight.add(weight);
+            totalVolume = totalVolume.add(volume);
+        }
+        log.info(
+                "Capacity check: routeId={}, totalWeight={}, maxWeight={}, totalVolume={}, maxVolume={}",
+                routeId,
+                totalWeight,
+                vehicle.getMaxWeightKg(),
+                totalVolume,
+                vehicle.getMaxVolumeM3()
+        );
+        boolean check = capacityConstraintChecker.check(totalWeight, totalVolume,
+                vehicle.getMaxWeightKg(), vehicle.getMaxVolumeM3());
+        log.info("Capacity check result: {}", check);
+        if (check){
+            route.dispatch();
+            vehicle.markInUse();
+
+            routeRepository.save(route);
+            vehicleRepository.save(vehicle);
+            List<UUID> orderIds = route.getStops().stream()
+                    .map(RouteStop::getOrderId)
+                    .collect(Collectors.toList());
 //        eventPublisher.publishEvent(new RouteDispatchedEvent(routeId, orderIds, Instant.now()));
-        RouteDispatchedEvent event = new RouteDispatchedEvent(routeId, orderIds, Instant.now());
-        outboxRepository.save(outboxEventFactory.createOutboxEvent("Route", routeId, event, event.occurredAt()));
+            RouteDispatchedEvent event = new RouteDispatchedEvent(routeId, orderIds, Instant.now());
+            outboxRepository.save(outboxEventFactory.createOutboxEvent("Route", routeId, event, event.occurredAt()));
 
+        }else {
+            throw new CapacityExceededException(vehicle.getMaxWeightKg(),totalWeight,
+                    vehicle.getMaxVolumeM3(), totalVolume);
+        }
 
     }
 

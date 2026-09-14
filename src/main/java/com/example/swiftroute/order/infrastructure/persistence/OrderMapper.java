@@ -1,5 +1,6 @@
 package com.example.swiftroute.order.infrastructure.persistence;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,4 +22,7 @@ public interface OrderMapper {
     void insertLine(OrderLinePersistence line);
     int deleteLinesByOrderId(@Param("orderId") UUID orderId);
     boolean existById(@Param("id") UUID id);
+    BigDecimal getTotalWeight(@Param("id") UUID orderId);
+    BigDecimal getTotalVolume(@Param("id") UUID orderId);
+    String getOrderStatus(@Param("id") UUID orderId);
 }

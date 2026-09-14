@@ -38,7 +38,7 @@ public class OutboxPoller {
     @Scheduled(fixedDelay = 5000)
     public void poll(){
         outboxRepository.resetStuck();
-        int batchSize = 1;
+        int batchSize = 5;
         List<OutboxEvent> events = outboxRepository.findPending(batchSize);
         log.info("Found {} pending events", events.size());
         for (OutboxEvent event: events){
