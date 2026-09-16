@@ -3,6 +3,7 @@ package com.example.swiftroute.dispatch.application.service;
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -84,7 +85,7 @@ public class DispatchApplicationService {
     public void addStop(UUID routeId, UUID orderId, int stopSequence) {
         Route route = routeRepository.findById(routeId).orElseThrow(
                 () -> EntityNotFoundException.of("Route", routeId));
-        RouteStop stop = RouteStop.of(routeId, orderId, stopSequence, Instant.now());
+        RouteStop stop = RouteStop.of(routeId, orderId, stopSequence, Instant.now().plus(1, ChronoUnit.HOURS));
         System.out.println("Created routeStop: " + stop.getId());
         String status = orderAdapter.getOrderStatus(orderId);
         if (!"CONFIRMED".equals(status)) {
