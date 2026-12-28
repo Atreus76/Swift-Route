@@ -192,7 +192,7 @@ public class DispatchApplicationService {
         route.completeStop(stopId);
         routeRepository.save(route);
 //        eventPublisher.publishEvent(new RouteStopCompletedEvent(routeId, stop.getOrderId(), Instant.now()));
-        RouteStopCompletedEvent event = new RouteStopCompletedEvent(routeId, stopId, Instant.now());
+        RouteStopCompletedEvent event = new RouteStopCompletedEvent(routeId, stop.getOrderId(), Instant.now());
         outboxRepository.save(outboxEventFactory.createOutboxEvent("RouteStop", routeId, event, event.occurredAt()));
         System.out.println(">>> RouteStopCompletedEvent fired for order: " + stop.getOrderId());
     }
