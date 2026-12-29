@@ -2,8 +2,10 @@ package com.example.swiftroute.order.infrastructure.web;
 
 import java.util.UUID;
 
+import com.example.swiftroute.shared.domain.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,14 +36,14 @@ public class OrderController {
     }
 
     @PostMapping
-    public ResponseEntity<OrderResponse> placeOrder(@Valid @RequestBody PlaceOrderRequest request) {
+    public ResponseEntity<OrderResponse> placeOrder(@AuthenticationPrincipal User user, @Valid @RequestBody PlaceOrderRequest request) {
         DeliveryAddress deliveryAddress = DeliveryAddress.of(
                 request.getStreet(),
                 request.getCity(),
                 request.getPostalCode(),
                 request.getCountry());
 
-        Order order = orderService.placeOrder(UUID.randomUUID() ,deliveryAddress);
+        Order order = orderService.placeOrder(user.getId() ,deliveryAddress);
         return ResponseEntity.status(HttpStatus.CREATED).body(OrderResponse.from(order));
     }
 
