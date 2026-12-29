@@ -36,7 +36,7 @@ public class SecurityConfig {
                             .hasAnyRole("DRIVER", "DISPATCHER", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/routes/*")
                             .hasAnyRole("DRIVER", "DISPATCHER", "ADMIN")
-                        .requestMatchers("/api/driver/**", "/api/routes/**", "/api/vehicles/**")
+                        .requestMatchers("/api/drivers/**", "/api/routes/**", "/api/vehicles/**")
                             .hasAnyRole( "DISPATCHER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/orders/*/confirm")
                             .hasAnyRole( "DISPATCHER", "ADMIN")

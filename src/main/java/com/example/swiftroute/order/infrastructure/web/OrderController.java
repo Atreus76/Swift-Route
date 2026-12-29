@@ -2,6 +2,8 @@ package com.example.swiftroute.order.infrastructure.web;
 
 import java.util.UUID;
 
+import com.example.swiftroute.shared.EntityNotFoundException;
+import com.example.swiftroute.shared.domain.Role;
 import com.example.swiftroute.shared.domain.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -77,7 +79,8 @@ public class OrderController {
     }
 
     @PostMapping("/{id}/cancel")
-    public ResponseEntity<Void> cancelOrder(@PathVariable UUID id) {
+    public ResponseEntity<Void> cancelOrder(@PathVariable UUID id, @AuthenticationPrincipal User user) {
+        checkAccess(id, user);
         orderService.cancelOrder(id);
         return ResponseEntity.ok().build();
     }
@@ -86,5 +89,14 @@ public class OrderController {
     public ResponseEntity<Void> addLine(@PathVariable UUID id, @Valid @RequestBody OrderLineRequest request) {
         orderService.addLine(id, OrderLineRequest.toOrderLine(request));
         return ResponseEntity.ok().build();
+    }
+
+
+    private void checkAccess(UUID orderId, User user) {
+        Order order = orderService.getOrder(orderId);
+        boolean staff = user.getRole() == Role.ADMIN || user.getRole() == Role.DISPATCHER;
+        if (!staff && !order.getCustomerId().equals(user.getId())) {
+            throw EntityNotFoundException.of("Order", orderId);
+        }
     }
 }
