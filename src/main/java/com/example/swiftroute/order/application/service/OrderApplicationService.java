@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import com.example.swiftroute.shared.application.port.OutboxRepository;
-import com.example.swiftroute.shared.domain.OutboxEvent;
+import com.example.swiftroute.shared.domain.*;
 import com.example.swiftroute.shared.infrastructure.persistence.OutboxEventFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
@@ -27,8 +27,7 @@ import com.example.swiftroute.order.domain.model.OrderPlacedEvent;
 import com.example.swiftroute.order.domain.model.OrderStatus;
 import com.example.swiftroute.order.domain.valueObject.DeliveryAddress;
 import com.example.swiftroute.shared.EntityNotFoundException;
-import com.example.swiftroute.shared.domain.Page;
-import com.example.swiftroute.shared.domain.PageRequest;
+
 @Service
 public class OrderApplicationService {
     private final OrderRepository orderRepository;
@@ -137,6 +136,14 @@ public class OrderApplicationService {
         System.out.println(">>> RouteDispatchedEvent listened confirm.");
         for(UUID orderId : event.orderIds()) {
             markDispatched(orderId, event.routeId());
+        }
+    }
+
+    public void checkAccess(UUID orderId, User user) {
+        Order order = getOrder(orderId);
+        boolean staff = user.getRole() == Role.ADMIN || user.getRole() == Role.DISPATCHER;
+        if (!staff && !order.getCustomerId().equals(user.getId())) {
+            throw EntityNotFoundException.of("Order", orderId);
         }
     }
 

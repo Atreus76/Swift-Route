@@ -152,6 +152,8 @@ docker run -d --name swiftroute-db \
 
 ### 2. Configure `application.properties`
 
+Set the `JWT_SECRET` environment variable to a random text of at least 32 characters. The app does not start without it. Do not commit the real value.
+
 ### 3. Run the application
 
 ```bash
@@ -170,9 +172,39 @@ Flyway will automatically apply all migrations on startup.
 
 ## API Reference
 
-19 endpoints, plus a health check. The base URL is `http://localhost:8080`, and all IDs are UUIDs.
+21 endpoints, plus a health check. The base URL is `http://localhost:8080`, and all IDs are UUIDs.
 
-> **Login is in progress.** Spring Security protects every endpoint, and register and login endpoints do not exist yet.
+### Login
+
+| Method | Endpoint | Description | Body | Success |
+|---|---|---|---|---|
+| `POST` | `/api/auth/register` | Create a `CUSTOMER` user; returns no token | [Email and password](#email-and-password) | `201` |
+| `POST` | `/api/auth/login` | Get a JWT, valid for 24 hours | [Email and password](#email-and-password) | `200` + `{ "token": "..." }` |
+
+These two endpoints are public. Every other endpoint, including the health check, needs the token in a header:
+
+```
+Authorization: Bearer <token>
+```
+
+### Who can do what
+
+| Action | `CUSTOMER` | `DRIVER` | `DISPATCHER`, `ADMIN` |
+|---|---|---|---|
+| Place an order | Yes | Yes | Yes |
+| Open, cancel, track or add lines to an order | Own orders | Own orders | All orders |
+| List orders by status, confirm an order | No | No | Yes |
+| Create or open drivers and vehicles | No | No | Yes |
+| Open a route, complete a stop | No | Yes | Yes |
+| Create, assign, dispatch or complete a route; add stops | No | No | Yes |
+
+Someone else's order returns `404`, so the response does not reveal that it exists.
+
+No endpoint changes a role yet. For local testing, change it in the database:
+
+```sql
+UPDATE users SET role = 'DISPATCHER' WHERE email = 'you@example.com';
+```
 
 ### Orders
 
@@ -227,6 +259,12 @@ Get the `stopId` from `GET /api/routes/{id}`. Orders change to `DISPATCHED` or `
 
 Every field is required.
 
+#### Email and password
+
+```json
+{ "email": "you@example.com", "password": "your-password" }
+```
+
 #### Place order
 
 ```json
@@ -238,7 +276,7 @@ Every field is required.
 }
 ```
 
-The customer ID is random for now. It will come from the login token later.
+The customer ID is not in the body. The app uses the ID of the logged-in user.
 
 #### Order line
 
@@ -289,9 +327,10 @@ The customer ID is random for now. It will come from the login token later.
 | Status | When |
 |---|---|
 | `400` | A required field is missing; the response lists the fields |
-| `401` / `403` | Not logged in, or not allowed |
-| `404` | The order, route, driver or vehicle does not exist |
-| `422` | The action is not allowed in the current status, such as cancelling a delivered order |
+| `401` | No token, an invalid or expired token, or a wrong email or password |
+| `403` | Logged in, but the role is not allowed to do this |
+| `404` | The order, route, driver or vehicle does not exist, or the order belongs to someone else |
+| `422` | The action is not allowed in the current status, such as cancelling a delivered order, or the email is already registered |
 | `500` | Anything else. For now this includes an invalid ID or status, a zero quantity, an order that is not confirmed, and a vehicle over capacity |
 
 ---
@@ -299,6 +338,9 @@ The customer ID is random for now. It will come from the login token later.
 ## Example Flow
 
 ```bash
+# 0. Log in as a dispatcher and send the token with every request below
+POST /api/auth/login   { "email": "dispatcher@example.com", "password": "..." }
+
 # 1. Create driver and vehicle
 POST /api/drivers   { "name": "John", "licenseNumber": "ABC123", "phoneNumber": "0901234567" }
 POST /api/vehicles  { "type": "VAN", "licensePlate": "51A-12345", "maxWeightKg": 1000, "maxVolumeM3": 10 }
@@ -328,6 +370,7 @@ GET /api/tracking/orders/{orderId}
 ## Database Schema
 
 ```
+users           → login accounts and roles
 orders          → core order data with embedded delivery address
 order_lines     → line items belonging to an order
 drivers         → driver registry
@@ -343,7 +386,7 @@ tracking_events → append-only delivery event log
 
 - **`NotificationChannel` implementations** — add `EmailChannel` and `SmsChannel`
 - **`RoutingStrategy` second implementation** — `NearestNeighborStrategy` for optimized stop ordering
-- **Spring Security** — authenticate requests and derive `customerId` from JWT token
+- **Role management** — let an admin change a user's role
 - **Redis caching** — cache frequently read routes and orders
 - **Docker Compose** — containerize the full application
 - **Outbox pattern** — reliable async event publishing with guaranteed delivery

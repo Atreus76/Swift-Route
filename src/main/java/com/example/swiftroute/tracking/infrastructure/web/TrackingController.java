@@ -1,5 +1,8 @@
 package com.example.swiftroute.tracking.infrastructure.web;
 
+import com.example.swiftroute.order.application.service.OrderApplicationService;
+import com.example.swiftroute.shared.domain.User;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -22,13 +25,17 @@ import org.springframework.web.bind.annotation.RequestBody;
 @RequestMapping("/api/tracking")
 public class TrackingController {
     private final TrackingService trackingService;
+    private final OrderApplicationService orderService;
 
-    public TrackingController(TrackingService trackingService){
+    public TrackingController(TrackingService trackingService, OrderApplicationService orderService){
         this.trackingService = trackingService;
+        this.orderService = orderService;
     }
 
     @GetMapping("orders/{orderId}")
-    public ResponseEntity<List<TrackingEventResponse>> getTrackingEventsByOrderId(@PathVariable UUID orderId) {
+    public ResponseEntity<List<TrackingEventResponse>> getTrackingEventsByOrderId(
+            @PathVariable UUID orderId, @AuthenticationPrincipal User user) {
+        orderService.checkAccess(orderId, user);
     List<TrackingEvent> trackingEvents = trackingService.getTrackingEventByOrderId(orderId);
 
     List<TrackingEventResponse> response = trackingEvents.stream()

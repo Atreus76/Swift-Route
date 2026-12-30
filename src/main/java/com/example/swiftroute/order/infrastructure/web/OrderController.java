@@ -67,7 +67,8 @@ public class OrderController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<OrderResponse> getOrder(@PathVariable UUID id) {
+    public ResponseEntity<OrderResponse> getOrder(@PathVariable UUID id, @AuthenticationPrincipal User user) {
+        orderService.checkAccess(id, user);
         Order order = orderService.getOrder(id);
         return ResponseEntity.ok(OrderResponse.from(order));
     }
@@ -80,23 +81,18 @@ public class OrderController {
 
     @PostMapping("/{id}/cancel")
     public ResponseEntity<Void> cancelOrder(@PathVariable UUID id, @AuthenticationPrincipal User user) {
-        checkAccess(id, user);
+        orderService.checkAccess(id, user);
         orderService.cancelOrder(id);
         return ResponseEntity.ok().build();
     }
 
     @PostMapping("/{id}/lines")
-    public ResponseEntity<Void> addLine(@PathVariable UUID id, @Valid @RequestBody OrderLineRequest request) {
+    public ResponseEntity<Void> addLine(@PathVariable UUID id,
+                                        @AuthenticationPrincipal User user,
+                                        @Valid @RequestBody OrderLineRequest request) {
+        orderService.checkAccess(id, user);
         orderService.addLine(id, OrderLineRequest.toOrderLine(request));
         return ResponseEntity.ok().build();
     }
 
-
-    private void checkAccess(UUID orderId, User user) {
-        Order order = orderService.getOrder(orderId);
-        boolean staff = user.getRole() == Role.ADMIN || user.getRole() == Role.DISPATCHER;
-        if (!staff && !order.getCustomerId().equals(user.getId())) {
-            throw EntityNotFoundException.of("Order", orderId);
-        }
-    }
 }
