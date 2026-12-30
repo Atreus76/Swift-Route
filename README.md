@@ -152,6 +152,8 @@ docker run -d --name swiftroute-db \
 
 ### 2. Configure `application.properties`
 
+Set the `JWT_SECRET` environment variable to a random text of at least 32 characters. The app does not start without it. Do not commit the real value.
+
 ### 3. Run the application
 
 ```bash
@@ -170,48 +172,182 @@ Flyway will automatically apply all migrations on startup.
 
 ## API Reference
 
-### Order Management
+21 endpoints, plus a health check. The base URL is `http://localhost:8080`, and all IDs are UUIDs.
+
+### Login
+
+| Method | Endpoint | Description | Body | Success |
+|---|---|---|---|---|
+| `POST` | `/api/auth/register` | Create a `CUSTOMER` user; returns no token | [Email and password](#email-and-password) | `201` |
+| `POST` | `/api/auth/login` | Get a JWT, valid for 24 hours | [Email and password](#email-and-password) | `200` + `{ "token": "..." }` |
+
+These two endpoints are public. Every other endpoint, including the health check, needs the token in a header:
+
+```
+Authorization: Bearer <token>
+```
+
+### Who can do what
+
+| Action | `CUSTOMER` | `DRIVER` | `DISPATCHER`, `ADMIN` |
+|---|---|---|---|
+| Place an order | Yes | Yes | Yes |
+| Open, cancel, track or add lines to an order | Own orders | Own orders | All orders |
+| List orders by status, confirm an order | No | No | Yes |
+| Create or open drivers and vehicles | No | No | Yes |
+| Open a route, complete a stop | No | Yes | Yes |
+| Create, assign, dispatch or complete a route; add stops | No | No | Yes |
+
+Someone else's order returns `404`, so the response does not reveal that it exists.
+
+No endpoint changes a role yet. For local testing, change it in the database:
+
+```sql
+UPDATE users SET role = 'DISPATCHER' WHERE email = 'you@example.com';
+```
+
+### Orders
+
+| Method | Endpoint | Description | Body | Success |
+|---|---|---|---|---|
+| `POST` | `/api/orders` | Place a new order | [Place order](#place-order) | `201` + order |
+| `GET` | `/api/orders?status=PENDING&page=0&size=20` | List orders by status | – | `200` + page of orders |
+| `GET` | `/api/orders/{id}` | Get one order | – | `200` + order |
+| `POST` | `/api/orders/{id}/lines` | Add a line; the order must be `PENDING` | [Order line](#order-line) | `200` |
+| `POST` | `/api/orders/{id}/confirm` | `PENDING` → `CONFIRMED` | – | `200` |
+| `POST` | `/api/orders/{id}/cancel` | Cancel a `PENDING`, `CONFIRMED` or `FAILED` order | – | `200` |
+
+In the list, `status` is required: `PENDING`, `CONFIRMED`, `DISPATCHED`, `DELIVERED`, `CANCELLED` or `FAILED`. `page` starts at 0, and `size` is 1 to 100 (20 if left out).
+
+### Drivers and vehicles
+
+| Method | Endpoint | Description | Body | Success |
+|---|---|---|---|---|
+| `POST` | `/api/drivers` | Create a driver | [Driver](#driver) | `201` + driver |
+| `GET` | `/api/drivers/{id}` | Get one driver | – | `200` + driver |
+| `POST` | `/api/vehicles` | Create a vehicle | [Vehicle](#vehicle) | `201` + vehicle |
+| `GET` | `/api/vehicles/{id}` | Get one vehicle | – | `200` + vehicle |
+
+### Routes
+
+| Method | Endpoint | Description | Body | Success |
+|---|---|---|---|---|
+| `POST` | `/api/routes` | Create a route | [Route](#route) | `201` + route |
+| `GET` | `/api/routes/{id}` | Get one route and its stops | – | `200` + route |
+| `POST` | `/api/routes/{id}/assign` | Assign an available driver and vehicle | [Assign](#assign) | `200` |
+| `POST` | `/api/routes/{id}/stops` | Add a `CONFIRMED` order; the route must be `ASSIGNED` | [Stop](#stop) | `200` |
+| `POST` | `/api/routes/{id}/dispatch` | Check capacity, then `ASSIGNED` → `IN_PROGRESS` | – | `200` |
+| `POST` | `/api/routes/{id}/stops/{stopId}/complete` | Complete a stop; its order becomes `DELIVERED` | – | `200` |
+| `POST` | `/api/routes/{id}/complete` | `IN_PROGRESS` → `COMPLETED`; frees the driver and vehicle | – | `200` |
+
+Get the `stopId` from `GET /api/routes/{id}`. Orders change to `DISPATCHED` or `DELIVERED` a few seconds after the request, when the outbox poller runs (every 5 seconds).
+
+### Tracking
+
+| Method | Endpoint | Description | Body | Success |
+|---|---|---|---|---|
+| `GET` | `/api/tracking/orders/{orderId}` | Get the tracking history of an order | – | `200` + list of events |
+| `POST` | `/api/tracking` | **Not implemented:** returns the body and saves nothing | any text | `200` |
+
+### Health
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/api/orders` | Place a new order |
-| `GET` | `/api/orders/{id}` | Get order by ID |
-| `POST` | `/api/orders/{id}/lines` | Add a line item |
-| `POST` | `/api/orders/{id}/confirm` | Confirm order |
-| `POST` | `/api/orders/{id}/cancel` | Cancel order |
-| `GET` | `/api/orders?status=PENDING&page=0&size=20` | Get orders by status (paginated) |
+| `GET` | `/actuator/health` | Is the application running? |
 
-### Dispatch & Routing
+### Request bodies
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `POST` | `/api/drivers` | Create a driver |
-| `POST` | `/api/vehicles` | Create a vehicle |
-| `POST` | `/api/routes` | Create a route |
-| `POST` | `/api/routes/{id}/assign` | Assign driver and vehicle |
-| `POST` | `/api/routes/{id}/stops` | Add a delivery stop |
-| `POST` | `/api/routes/{id}/dispatch` | Dispatch route |
-| `POST` | `/api/routes/{id}/complete` | Complete route |
-| `POST` | `/api/routes/{id}/stops/{stopId}/complete` | Complete a stop |
+Every field is required.
 
-### Shipment Tracking
+#### Email and password
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/tracking/orders/{orderId}` | Get tracking history for an order |
+```json
+{ "email": "you@example.com", "password": "your-password" }
+```
+
+#### Place order
+
+```json
+{
+  "street": "123 Main St",
+  "city": "Hanoi",
+  "postalCode": "100000",
+  "country": "Vietnam"
+}
+```
+
+The customer ID is not in the body. The app uses the ID of the logged-in user.
+
+#### Order line
+
+```json
+{
+  "orderId": "same ID as in the URL",
+  "sku": "SKU001",
+  "description": "Office chair",
+  "quantity": 2,
+  "weightKg": 50,
+  "volumeM3": 0.5,
+  "unitPrice": 120.00
+}
+```
+
+#### Driver
+
+```json
+{ "name": "John", "licenseNumber": "ABC123", "phoneNumber": "0901234567" }
+```
+
+#### Vehicle
+
+```json
+{ "type": "VAN", "licensePlate": "51A-12345", "maxWeightKg": 1000, "maxVolumeM3": 10 }
+```
+
+#### Route
+
+```json
+{ "plannedDate": "2026-07-24" }
+```
+
+#### Assign
+
+```json
+{ "driverId": "uuid", "vehicleId": "uuid" }
+```
+
+#### Stop
+
+```json
+{ "orderId": "uuid", "stopSequence": 1 }
+```
+
+### Errors
+
+| Status | When |
+|---|---|
+| `400` | A required field is missing; the response lists the fields |
+| `401` | No token, an invalid or expired token, or a wrong email or password |
+| `403` | Logged in, but the role is not allowed to do this |
+| `404` | The order, route, driver or vehicle does not exist, or the order belongs to someone else |
+| `422` | The action is not allowed in the current status, such as cancelling a delivered order, or the email is already registered |
+| `500` | Anything else. For now this includes an invalid ID or status, a zero quantity, an order that is not confirmed, and a vehicle over capacity |
 
 ---
 
 ## Example Flow
 
 ```bash
+# 0. Log in as a dispatcher and send the token with every request below
+POST /api/auth/login   { "email": "dispatcher@example.com", "password": "..." }
+
 # 1. Create driver and vehicle
 POST /api/drivers   { "name": "John", "licenseNumber": "ABC123", "phoneNumber": "0901234567" }
 POST /api/vehicles  { "type": "VAN", "licensePlate": "51A-12345", "maxWeightKg": 1000, "maxVolumeM3": 10 }
 
 # 2. Place and confirm an order
-POST /api/orders        { "customerId": "uuid", "street": "...", "city": "Hanoi", ... }
-POST /api/orders/{id}/lines   { "sku": "SKU001", "quantity": 2, "weightKg": 50, ... }
+POST /api/orders        { "street": "123 Main St", "city": "Hanoi", "postalCode": "100000", "country": "Vietnam" }
+POST /api/orders/{id}/lines   { "orderId": "{id}", "sku": "SKU001", "description": "Office chair", "quantity": 2, "weightKg": 50, "volumeM3": 0.5, "unitPrice": 120 }
 POST /api/orders/{id}/confirm
 
 # 3. Plan and dispatch a route
@@ -221,7 +357,9 @@ POST /api/routes/{id}/stops   { "orderId": "uuid", "stopSequence": 1 }
 POST /api/routes/{id}/dispatch
 
 # 4. Complete delivery
+GET  /api/routes/{id}                          # copy the stop ID
 POST /api/routes/{id}/stops/{stopId}/complete
+POST /api/routes/{id}/complete
 
 # 5. Check tracking history
 GET /api/tracking/orders/{orderId}
@@ -232,6 +370,7 @@ GET /api/tracking/orders/{orderId}
 ## Database Schema
 
 ```
+users           → login accounts and roles
 orders          → core order data with embedded delivery address
 order_lines     → line items belonging to an order
 drivers         → driver registry
@@ -247,7 +386,7 @@ tracking_events → append-only delivery event log
 
 - **`NotificationChannel` implementations** — add `EmailChannel` and `SmsChannel`
 - **`RoutingStrategy` second implementation** — `NearestNeighborStrategy` for optimized stop ordering
-- **Spring Security** — authenticate requests and derive `customerId` from JWT token
+- **Role management** — let an admin change a user's role
 - **Redis caching** — cache frequently read routes and orders
 - **Docker Compose** — containerize the full application
 - **Outbox pattern** — reliable async event publishing with guaranteed delivery

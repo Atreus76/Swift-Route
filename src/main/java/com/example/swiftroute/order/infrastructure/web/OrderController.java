@@ -2,8 +2,12 @@ package com.example.swiftroute.order.infrastructure.web;
 
 import java.util.UUID;
 
+import com.example.swiftroute.shared.EntityNotFoundException;
+import com.example.swiftroute.shared.domain.Role;
+import com.example.swiftroute.shared.domain.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,14 +38,14 @@ public class OrderController {
     }
 
     @PostMapping
-    public ResponseEntity<OrderResponse> placeOrder(@Valid @RequestBody PlaceOrderRequest request) {
+    public ResponseEntity<OrderResponse> placeOrder(@AuthenticationPrincipal User user, @Valid @RequestBody PlaceOrderRequest request) {
         DeliveryAddress deliveryAddress = DeliveryAddress.of(
                 request.getStreet(),
                 request.getCity(),
                 request.getPostalCode(),
                 request.getCountry());
 
-        Order order = orderService.placeOrder(UUID.randomUUID() ,deliveryAddress);
+        Order order = orderService.placeOrder(user.getId() ,deliveryAddress);
         return ResponseEntity.status(HttpStatus.CREATED).body(OrderResponse.from(order));
     }
 
@@ -63,7 +67,8 @@ public class OrderController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<OrderResponse> getOrder(@PathVariable UUID id) {
+    public ResponseEntity<OrderResponse> getOrder(@PathVariable UUID id, @AuthenticationPrincipal User user) {
+        orderService.checkAccess(id, user);
         Order order = orderService.getOrder(id);
         return ResponseEntity.ok(OrderResponse.from(order));
     }
@@ -75,14 +80,19 @@ public class OrderController {
     }
 
     @PostMapping("/{id}/cancel")
-    public ResponseEntity<Void> cancelOrder(@PathVariable UUID id) {
+    public ResponseEntity<Void> cancelOrder(@PathVariable UUID id, @AuthenticationPrincipal User user) {
+        orderService.checkAccess(id, user);
         orderService.cancelOrder(id);
         return ResponseEntity.ok().build();
     }
 
     @PostMapping("/{id}/lines")
-    public ResponseEntity<Void> addLine(@PathVariable UUID id, @Valid @RequestBody OrderLineRequest request) {
+    public ResponseEntity<Void> addLine(@PathVariable UUID id,
+                                        @AuthenticationPrincipal User user,
+                                        @Valid @RequestBody OrderLineRequest request) {
+        orderService.checkAccess(id, user);
         orderService.addLine(id, OrderLineRequest.toOrderLine(request));
         return ResponseEntity.ok().build();
     }
+
 }

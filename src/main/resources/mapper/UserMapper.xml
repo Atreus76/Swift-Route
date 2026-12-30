@@ -17,7 +17,7 @@
         email,
         password,
         role,
-        createdAt
+        created_at
     FROM users
     WHERE id = #{id}
     </select>
@@ -28,7 +28,7 @@
             email,
             password,
             role,
-            createdAt
+            created_at
         FROM users
         WHERE email = #{email}
     </select>
@@ -62,7 +62,7 @@
             #{email},
             #{password},
             #{role},
-            #{created_at}
+            #{createdAt}
         )
     </insert>
 
@@ -72,7 +72,7 @@
             email = #{email},
             password = #{password},
             role = #{role},
-            created_at = {createdAt}
+            created_at = #{createdAt}
         WHERE id = #{id}
     </update>
 </mapper>

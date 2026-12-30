@@ -2,10 +2,11 @@ package com.example.swiftroute.shared.infrastructure.persistence;
 
 import com.example.swiftroute.shared.application.port.UserRepository;
 import com.example.swiftroute.shared.domain.User;
-
+import org.springframework.stereotype.Repository;
 import java.util.Optional;
 import java.util.UUID;
 
+@Repository
 public class UserRepositoryAdapter implements UserRepository {
     private final UserMapper userMapper;
     private final UserConverter userConverter;
